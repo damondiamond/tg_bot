@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Чат с Telegram-ботом</title>
+<style>
+  body { font-family: Arial, sans-serif; }
+  #chat-box { position: fixed; bottom: 20px; right: 20px; width: 320px; height: 420px;
+    border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); overflow: hidden; background:#fff;
+    display:flex; flex-direction:column; }
+  #messages { padding:12px; flex:1; overflow:auto; font-size:14px; }
+  .msg.user { text-align:right; margin:6px 0; color:#0b66ff; }
+  .msg.bot { text-align:left; margin:6px 0; color:#1b8f3a; }
+  #input { display:flex; border-top:1px solid #eee; }
+  #input input { flex:1; padding:10px; border:0; outline:none; font-size:14px; }
+  #input button { padding:10px 14px; border:0; background:#2b8cff; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="chat-box">
+  <div id="messages"></div>
+  <div id="input">
+    <input id="msg" placeholder="Напишите сообщение..." />
+    <button id="sendBtn">Отправить</button>
+  </div>
+</div>
+
+<script>
+const messages = document.getElementById('messages');
+function addMessage(text, from='bot'){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (from==='user' ? 'user' : 'bot');
+  d.textContent = text;
+  messages.appendChild(d);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+// WS к тому же хосту (динамически определяем протокол)
+const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+const ws = new WebSocket(`${proto}://${location.host}`);
+
+ws.onopen = () => console.log('WS connected');
+ws.onmessage = (e) => {
+  try {
+    const msg = JSON.parse(e.data);
+    if (msg.from && msg.text) addMessage(msg.text, msg.from);
+  } catch (err) { console.error(err) }
+};
+
+document.getElementById('sendBtn').addEventListener('click', sendMessage);
+document.getElementById('msg').addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendMessage(); });
+
+async function sendMessage(){
+  const input = document.getElementById('msg');
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage(text, 'user');
+  input.value = '';
+  try {
+    const r = await fetch('/send', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ message: text })
+    });
+    const data = await r.json();
+    // можно обрабатывать ошибки здесь
+    if (!data.ok) console.warn(data);
+  } catch (e) { console.error(e) }
+}
+</script>
+</body>
+</html>
