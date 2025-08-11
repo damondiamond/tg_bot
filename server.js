@@ -4,7 +4,7 @@ import cors from "cors";
 import bodyParser from "body-parser";
 import { WebSocketServer } from "ws";
 
-const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN || "8396060352:AAHMT6X4eyXzCskluaDLcuoZ_I-mgSGh344";
+const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN || "123";
 let CHAT_ID = null; // определяем автоматически при первом сообщении из Telegram
 const PORT = process.env.PORT || 3000;
 
